@@ -1,0 +1,21 @@
+name: test-one-job
+on: workflow_dispatch
+jobs:
+  job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 app/checker.py
+          docker build -q -t study -f app/dockerfile_nexus_extract_intel_cpu_1 app
+          mkdir w && cp app/run.py app/checker.py sample/docs.jsonl w/
+          curl -sSL -o w/model.gguf https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
+          ls -la w
+          docker run --rm --network none --memory 8g --cpus 1 -v "$PWD/w:/app" study
+          python3 - <<'E'
+          import json
+          r=json.load(open("w/result.json"))
+          print("RESULT", r["model"], "load", r["load_seconds"], "peak_mb", r["peak_mb"])
+          for d in r["docs"]: print("RESULT", d["id"][:60], d["seconds"], "s json", d["check"]["valid_json"], d["check"]["supported"], "/", d["check"]["items"], d["check"]["fields"])
+          E

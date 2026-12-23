@@ -1,0 +1,5 @@
+batch/
+batch.zip
+REGRAS_BOINC.md
+__pycache__/
+*.gguf
