@@ -1,7 +1,7 @@
 """Builds the pilot batch (about 100 jobs) from openly licensed manuals, with a reference taken from the manuals' own markup (no AI). License: MIT.
 Usage: python make_batch.py [jobs] -> batch/ (one directory per job) and batch.zip"""
 import glob, json, os, random, re, shutil, sys
-ROOT = r"D:\Nexus\biblioteca"
+ROOT = os.environ.get("MANUALS", "manuals")  # folder with godot/ (godot-docs) and blender/ (blender-manual) checkouts
 SETS = {"godot": ("CC BY 3.0", "https://docs.godotengine.org/en/stable/"), "blender": ("CC BY-SA 4.0", "https://docs.blender.org/manual/en/latest/")}
 HERE = os.path.dirname(os.path.abspath(__file__))
 
