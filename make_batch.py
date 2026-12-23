@@ -7,12 +7,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def reference(t):
-    """Names the authors marked as code, classes, methods or members in reStructuredText."""
-    code = {x for x in re.findall(r"``([^`\n]{3,40})``", t)}
-    refs = re.findall(r":ref:`([\w.() ]{3,50})<(class|method|property)", t.replace("_", "_"))
-    methods = sorted({x.strip() for x in code if re.fullmatch(r"[\w.]+\(\)", x)} | {a.strip() for a, k in refs if k == "method"})[:12]
-    params = sorted({x for x in code if re.fullmatch(r"[a-z]+(_[a-z0-9]+)+", x)})[:12]
-    return {"methods": methods, "parameters": params}
+    """Names the authors themselves marked as code, methods or properties in reStructuredText. No AI and no manual choice."""
+    code = set(re.findall(r"``([^`\n]{3,60})``", t)) | set(re.findall(r"\*\*(\w{3,40})\*\*\\ \\\(", t))
+    refs = re.findall(r":ref:`[^`<]*<class_\w+?_(method|property)_(\w+)>`", t)
+    methods = {re.sub(r"\(.*", "", x) for x in code if re.fullmatch(r"[\w.]+\(.*\)", x)} | {n for k, n in refs if k == "method"}
+    params = {x for x in code if re.fullmatch(r"-{0,2}[a-z][a-z0-9]*([_-][a-z0-9]+)+", x)} | {n for k, n in refs if k == "property"}
+    return {"methods": sorted(methods), "parameters": sorted(params - methods)}
 
 
 def plain(t):
@@ -29,7 +29,9 @@ def main(jobs=100, per=5):
             if 2500 < len(p) and len(r["methods"]) + len(r["parameters"]) >= 4:
                 rel = os.path.relpath(f, os.path.join(ROOT, s)).replace("\\", "/")
                 low = p[:9000].lower()
-                r = {k: [x for x in v if x.lower() in low] for k, v in r.items()}
+                r = {k: [x for x in v if re.search(r"(?<!\w)" + re.escape(x.lower()) + r"(?!\w)", low)] for k, v in r.items()}
+                if len(r["methods"]) + len(r["parameters"]) < 4:
+                    continue
                 docs.append({"id": s + "/" + rel, "source": url, "license": lic, "text": p[:9000], "reference": r})
     random.Random(7).shuffle(docs)
     b = os.path.join(HERE, "batch")
